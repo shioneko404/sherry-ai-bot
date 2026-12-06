@@ -52,22 +52,24 @@
 
 ## 步驟一：建立 Discord 機器人
 
-1. 打開 [Discord Developer Portal](https://discord.com/developers/applications)，按右上角 **New Application**，取個名字（例如「雪莉」），勾選同意條款後按 **Create**。
-2. 在 **General Information** 頁，記下 **Application ID**（步驟七會用到）。
-3. 點左邊的 **Bot**：
+1. 打開 [Discord Developer Portal](https://discord.com/developers/applications)（Discord 開發者平台），登入後按右上角的「**＋ 建立**」（英文介面是 Create）→「**建立空白應用程式**」（Create blank app）。也可以直接按「應用程式」標題旁的「**新建應用程式**」（New Application）。
+   - 取個名字（例如「雪莉」）。如果有「**團隊**」（Team）選項，保持「**個人**」（Personal）就好，**不用建立團隊**。
+   - 按「**建立**」（Create）就完成了，按下去就代表同意 Discord 的開發人員條款。
+2. 在「**一般資訊**」（General Information）頁，記下「**應用程式 ID**」（Application ID），步驟七會用到。
+3. 點左邊的「**機器人**」（Bot）：
    - 換上你準備好的頭像和名字。
-   - 按 **Reset Token**，複製出現的 Token。
-     > ⚠️ Token 就是機器人的密碼。不要給任何人、不要貼到聊天室、不要上傳到 GitHub。外洩了就回來按 Reset Token 換一組。
-   - 往下找到 **Privileged Gateway Intents**，打開 **Server Members Intent** 和 **Message Content Intent** 兩個，按 **Save Changes**。
-   - **Public Bot 建議關掉**：開著的話別人也能把你的雪莉邀走，用的是你的 Gemini 額度。
+   - 按「**重設權杖**」（Reset Token），跳出確認視窗時按「**確定要做！**」（Yes, do it!），再複製出現的權杖（Token）。
+     > ⚠️ 權杖（Token）就是機器人的密碼。不要給任何人、不要貼到聊天室、不要上傳到 GitHub。外洩了就回來按「重設權杖」換一組。
+   - 往下找到 **Privileged Gateway Intents**（特權意圖，中文介面也是顯示英文），打開 **Server Members Intent**（讀取伺服器成員）和 **Message Content Intent**（讀取訊息內容）兩個，再按下方的「**儲存變更**」（Save Changes）。
+   - 「**公開機器人**」（Public Bot）**建議關掉**：開著的話別人也能把你的雪莉邀走，用的是你的 Gemini 額度。
 
 ---
 
 ## 步驟二：申請免費的 Gemini 金鑰
 
 1. 打開 [Google AI Studio](https://aistudio.google.com/apikey)，用 Google 帳號登入。
-2. 按 **Create API key**（建立 API 金鑰），複製產生的那串金鑰。
-   > ⚠️ 金鑰跟 Token 一樣是密碼，不要給別人看。
+2. 按「**建立 API 金鑰**」（英文介面是 Create API key），複製產生的那串金鑰。
+   > ⚠️ 金鑰跟權杖（Token）一樣是密碼，不要給別人看。
 
 **關於免費方案：**
 
@@ -96,14 +98,14 @@
 
 ## 步驟四：下載雪莉
 
-**方法一（不用裝 git）**：在本頁上方按綠色的 **Code** → **Download ZIP**，解壓縮到你想放的地方（例如 `文件\sherry`）。
+**方法一（不用裝 git）**：在本頁上方按綠色的 **Code**（程式碼）按鈕 → **Download ZIP**（下載 ZIP），解壓縮到你想放的地方（例如 `文件\sherry`）。
 
 **方法二（會用 git 的話）**：
 ```bash
 git clone https://github.com/shioneko404/sherry-ai-bot.git sherry
 ```
 
-接著在雪莉的資料夾裡打開終端機（Windows：在資料夾空白處按住 Shift 再按右鍵 →「在終端機中開啟」），安裝需要的套件：
+接著在雪莉的資料夾裡打開終端機（Windows：在資料夾空白處按住 Shift 再按右鍵 →「在終端機中開啟」；Windows 10 是「在這裡開啟 PowerShell 視窗」），安裝需要的套件：
 
 ```bash
 uv sync
@@ -154,7 +156,7 @@ uv sync
 
 ## 步驟七：邀請雪莉進伺服器
 
-把下面網址的 `你的ApplicationID` 換成步驟一記下的 Application ID，貼到瀏覽器打開，選你的伺服器：
+把下面網址的 `你的ApplicationID` 換成步驟一記下的應用程式 ID（Application ID），貼到瀏覽器打開，選你的伺服器：
 
 ```
 https://discord.com/oauth2/authorize?client_id=你的ApplicationID&permissions=274878024704&scope=bot+applications.commands
@@ -227,13 +229,13 @@ pm2 startup        # 照它印出來的那行指令再執行一次
 
 **雪莉在線上但不回話**
 - 確認你有 **@她**（直接 @雪莉，不是 @everyone）。
-- 確認步驟一的兩個 **Intent** 都有打開。
+- 確認步驟一的兩個 **Intent**（意圖）都有打開。
 - 看黑色視窗或 `pm2 logs sherry` 的錯誤訊息。
 
-**出現 429、quota、rate limit 之類的錯誤**
+**出現 429、quota（額度）、rate limit（速率限制）之類的錯誤**
 - 免費額度暫時用完了。等一分鐘（每分鐘上限）或等到隔天（每日上限）就會恢復。
 
-**出現 API key not valid**
+**出現 API key not valid（API 金鑰無效）**
 - `.env` 的 `FAST_API_KEY` 貼錯了，或前後多了空白。改好後重新啟動。
 
 **斜線指令沒出現**
