@@ -23,7 +23,7 @@ user_metadata:
   {}
 
 # Timezone for bot operations
-timezone: UTC
+timezone: Asia/Taipei
 
 # Discord bot activity status message
-discord_activity: Surfing
+discord_activity: 🔍 名偵探調查中｜@我 就能委託

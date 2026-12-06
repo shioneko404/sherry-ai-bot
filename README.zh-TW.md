@@ -6,7 +6,7 @@ Gemini、GPT-4o、Claude、Llama、本地 Ollama——通通支援，換模型�
 
 不需要建立資料庫——掛載一個文件資料夾，Bot 就能直接根據你的文件回答問題。
 
-**[📖 完整文件](https://zhiro-labs.github.io/dango)** · [English README](README.md)
+**[📖 完整文件](https://zhiro-labs.github.io/dango)** · [English README](README.upstream.md)
 
 ---
 

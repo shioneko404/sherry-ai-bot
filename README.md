@@ -1,374 +1,254 @@
-# 🍡 Dango — Discord AI Agent
+# 🔍 雪莉 Sherry — 自己架一隻 AI 名偵探 Discord 機器人
 
-An **open-source Discord AI bot** and agent — connect any AI model to your Discord server in minutes.
+雪莉是「魔女機器人」系列裡的名偵探：在 Discord 裡 @她 就能聊天、問問題，她會自己上網搜尋、讀你貼的網頁、看圖片，最後附上來源。說話開朗、偶爾冒出偵探台詞，但答案一定要正確。
 
-Gemini, GPT-4o, Claude, Llama, local Ollama — they all work. Switch providers by changing one line and restarting. No code changes — channels, users, and bot behaviour are all configurable live from Discord slash commands.
+這個專案是 [Dango](https://github.com/zhiro-labs/dango) 的修改版。AI 用的是 Google Gemini。**每個人用自己申請的免費 Gemini 金鑰**，所以照下面的教學做，你就能在自己的伺服器養一隻雪莉。
 
-No database setup required — mount a folder of docs and the bot answers from them directly.
+> 這是粉絲自製的專案，與《魔法少女ノ魔女裁判》及其官方沒有任何關係。雪莉的名字與人設取自該作角色，**角色圖片的版權屬於原作**，所以這裡不附頭像，請自己準備。
 
-**[📖 Full Documentation](https://zhiro-labs.github.io/dango)** · [中文版 README](README.zh-TW.md)
+**目錄**
 
----
-
-## What it can do
-
-- **Use any AI provider** — set `FAST_MODEL` to `provider:model_id` (e.g. `google:gemini-2.5-flash`, `openai:gpt-4o`, `anthropic:claude-sonnet-4-20250514`, `groq:llama-3.3-70b-versatile`) and the bot figures out the right SDK and API key automatically.
-- **Run locally** — point `FAST_MODEL` (or `DEEP_MODEL`) at a local Ollama or LM Studio instance and set `FAST_BASE_URL` (or `DEEP_BASE_URL`) to its address. Running the bot in Docker while the model server is on the host? Use `http://host.docker.internal:<port>` and it just works.
-- **Fast/Deep Auto Route** *(beta)* — the bot automatically picks the fast or deep model based on the request; no manual switching needed.
-- **Understands images** — users can attach images to their messages; the bot passes them straight to the model.
-- **Gets reply context** — when someone replies to a Discord message, the quoted content is woven into the prompt naturally.
-- **Renders tables** — any markdown table in the bot's reply is auto-converted to a PNG image (with CJK font support).
-
-And that's not all — you can also give it tools:
-
-- **Workspace file access** — mount a local folder and the bot becomes your team's living reference. Custom game data, shared docs, community wikis, internal FAQs — members ask, the bot answers from your own files.
-- **DuckDuckGo search** — free web search that works with any model provider (`ENABLE_DUCKDUCKGO=on`, no API key needed).
-- **Brave Search** — higher-quality web search via the official Brave Search API (`ENABLE_BRAVE_SEARCH=on` + `BRAVE_API_KEY`, free tier available).
-- **Website tool** — lets the bot fetch and read URLs from the conversation, for any provider.
-- **Custom API tools** — plug any HTTP API into the bot through the web dashboard; no code changes needed.
-- **SQL database tools** — add a database connection string in the dashboard and the bot gets `list_tables` + `run_query` tools automatically.
-- **Custom commands & tools (code)** — write your own in Python and drop them into a gitignored `custom/` folder. One function can be a slash command *and* a tool the agent calls itself — type `/stock AAPL`, or just ask "how's Apple doing?" and the agent calls it. See [Custom Commands & Tools](https://zhiro-labs.github.io/dango/features/extensions/).
-
-Already have a Discord bot?
-
-- **Embeddable** (Beta) — the whole thing is a standard discord.py Cog; drop Dango's agent and slash commands into any existing bot in a few lines.
-
-## Before you start
-
-You'll need:
-- A Discord bot token ([Discord Developer Portal](https://discord.com/developers/applications))
-- An API key for whatever model provider you want to use (e.g. [Google AI Studio](https://aistudio.google.com), [OpenAI Platform](https://platform.openai.com/api-keys), [Anthropic Console](https://console.anthropic.com))
-
-| Method | Extra requirements |
-|---|---|
-| Docker (recommended) | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Mac/Windows), [OrbStack](https://orbstack.dev) (Mac), or [Docker Engine](https://docs.docker.com/engine/install/) (Linux) |
-| uv (developers / low-spec machines) | Python 3.12–3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) |
-
-## Discord Application Setup
-
-### 1. Create a Bot
-
-Follow the [Discord Quick Start guide](https://discord.com/developers/docs/quick-start/getting-started#step-1-creating-an-app) to create a new application and bot. Copy the **Bot Token** — you'll need it in a moment.
-
-### 2. Enable Privileged Gateway Intents
-
-Go to your application → **Bot** → **Privileged Gateway Intents** and turn on both of these:
-
-| Intent | Why |
-|---|---|
-| **Server Members Intent** | Needed to read user display names |
-| **Message Content Intent** | Needed to read message text |
-
-### 3. Invite the Bot
-
-When generating an invite link (**OAuth2 → URL Generator**), include these permissions:
-
-| Category | Permission |
-|---|---|
-| General | View Channels |
-| Text | Send Messages |
-| Text | Attach Files |
-| Text | Read Message History |
-
-## Setup
-
-Get your Bot Token from [Discord Application Setup](#discord-application-setup) first, then pick one of the options below.
-
-> [!TIP]
-> First time running commands on a computer? Read [Running commands for the first time](#running-commands-for-the-first-time) below before picking an option — it takes 2 minutes.
-
-### Running commands for the first time
-
-> **Tip:** I personally recommend [Warp](https://www.warp.dev/) — a modern terminal with autocomplete and AI assistance built in. Much nicer than the default terminal on any OS.
-
-<details>
-<summary>Click to expand — even if you've never typed a command before, this takes 2 minutes</summary>
-
-Every option in this guide requires typing a few commands into a text window on your computer. A command window (called a "terminal", "shell", "command prompt", or "PowerShell" depending on the system) lets you control your computer by typing instead of clicking. You only need the basics.
-
-**Opening the terminal**
-
-| System | How |
-|---|---|
-| macOS | ⌘ Space → type `Terminal` → Enter |
-| Windows | Win key → type `Terminal` or `PowerShell` → Enter |
-| Linux | Ctrl + Alt + T |
-
-**Your computer is a tree of folders**
-
-```
-~ (your home folder)
-├── Downloads/
-│   └── dango/        ← you'll work here
-├── Documents/
-└── Desktop/
-```
-
-**`cd` — moving between folders**
-
-| Action | macOS / Linux | Windows (PowerShell) |
-|---|---|---|
-| Go into a folder | `cd Downloads` | `cd Downloads` |
-| Go up one level | `cd ..` | `cd ..` |
-| Jump straight there | `cd ~/Downloads/dango` | `cd ~\Downloads\dango` |
-
-That's it. `cd` to the right folder, then copy-paste the commands.
-
-</details>
+- [雪莉和原版有什麼不同](#雪莉和原版有什麼不同)
+- [你需要準備](#你需要準備)
+- [步驟一：建立 Discord 機器人](#步驟一建立-discord-機器人)
+- [步驟二：申請免費的 Gemini 金鑰](#步驟二申請免費的-gemini-金鑰)
+- [步驟三：安裝 uv](#步驟三安裝-uv)
+- [步驟四：下載雪莉](#步驟四下載雪莉)
+- [步驟五：填設定檔](#步驟五填設定檔)
+- [步驟六：啟動](#步驟六啟動)
+- [步驟七：邀請雪莉進伺服器](#步驟七邀請雪莉進伺服器)
+- [步驟八：讓雪莉 24 小時開著](#步驟八讓雪莉-24-小時開著雲端主機)
+- [怎麼跟雪莉說話](#怎麼跟雪莉說話)
+- [指令](#指令)
+- [改雪莉的個性或換 AI 模型](#改雪莉的個性或換-ai-模型)
+- [常見問題](#常見問題)
+- [授權與致謝](#授權與致謝)
 
 ---
 
-### Option 1: Let an AI set it up for you (easiest)
+## 雪莉和原版有什麼不同
 
-No special tools needed — paste the prompt below into any AI assistant:
-
-| Assistant | How it helps |
+| 修改 | 說明 |
 |---|---|
-| [Claude](https://claude.ai), [ChatGPT](https://chatgpt.com), [Grok](https://grok.com) | Guides you step by step — you copy-paste each command into your terminal |
-| [Claude Code](https://claude.ai/code), Codex | Runs commands directly on your computer for you |
+| **雪莉的人設** | 內建雪莉的個性設定（`config/chat_sys_prompt.txt.example`）：開朗的名偵探口吻、預設繁體中文、查不到就說「線索不足」、不捏造來源、不亂標記人。 |
+| **設定都先幫你填好** | `.env.example` 已經是雪莉的設定：Gemini Flash 模型、開啟免費的 DuckDuckGo 搜尋和讀網頁功能、限制每次送出的對話長度。你只要填 Discord Token 和 Gemini 金鑰。 |
+| **@everyone 不會吵醒雪莉** | 原版有人 @everyone 或 @here 時也會回話（等於每次公告都花一次額度）。雪莉只在被直接 @ 時回應。 |
+| **重要設定只有主人能改** | 私訊白名單、對話長度、時區、狀態文字這些設定會影響所有伺服器，改成只有機器人的擁有者（就是你）能用。 |
+| **紀錄不再列出每則訊息** | 原版會把看到的每一則訊息的發言者寫進紀錄，雪莉只記錄她要回覆的訊息。 |
 
-<details>
-<summary>Click to show the prompt</summary>
-
-```
-I want to install the Dango Discord bot using Docker. Please go through these steps one at a time and explain what each command does before running it:
-
-1. Check that Docker is installed and running (docker info). If not, stop and tell me to install it from https://docs.docker.com/get-docker/ before continuing.
-2. Ask me where to create the project folder (suggest ~/dango as the default).
-3. Create that folder and move into it.
-4. Download the setup file: curl -O https://raw.githubusercontent.com/zhiro-labs/dango/main/docker-compose.yml
-5. Show me the contents of docker-compose.yml before doing anything else.
-6. Start the bot: docker compose up -d
-7. Confirm both the "web" and "bot" containers are running: docker compose ps
-8. Tell me to open http://localhost:17860 in my browser to finish setup.
-
-Important: do NOT ask for, store, or touch any Discord tokens or API keys — the web setup wizard handles all credentials. Do not run any commands that delete files.
-```
-
-</details>
+改過的程式碼都標有「Sherry local patch」註解。
 
 ---
 
-### Option 2: Docker (recommended)
+## 你需要準備
 
-No Python required — everything runs in a container and you configure it through the browser.
+- **一台能一直開著的電腦或雲端主機**：Windows、Mac、Linux 都可以。電腦關機雪莉就會下線。記憶體建議 1GB 以上可用。
+- **一個 Google 帳號**：申請免費的 Gemini 金鑰用。
+- **一個 Discord 帳號**，以及你要放雪莉的伺服器的「管理伺服器」權限。
 
-**1. Download `docker-compose.yml`**
+不用自己裝 Python，下面的 uv 會自動幫你裝好。
+
+---
+
+## 步驟一：建立 Discord 機器人
+
+1. 打開 [Discord Developer Portal](https://discord.com/developers/applications)，按右上角 **New Application**，取個名字（例如「雪莉」），勾選同意條款後按 **Create**。
+2. 在 **General Information** 頁，記下 **Application ID**（步驟七會用到）。
+3. 點左邊的 **Bot**：
+   - 換上你準備好的頭像和名字。
+   - 按 **Reset Token**，複製出現的 Token。
+     > ⚠️ Token 就是機器人的密碼。不要給任何人、不要貼到聊天室、不要上傳到 GitHub。外洩了就回來按 Reset Token 換一組。
+   - 往下找到 **Privileged Gateway Intents**，打開 **Server Members Intent** 和 **Message Content Intent** 兩個，按 **Save Changes**。
+   - **Public Bot 建議關掉**：開著的話別人也能把你的雪莉邀走，用的是你的 Gemini 額度。
+
+---
+
+## 步驟二：申請免費的 Gemini 金鑰
+
+1. 打開 [Google AI Studio](https://aistudio.google.com/apikey)，用 Google 帳號登入。
+2. 按 **Create API key**（建立 API 金鑰），複製產生的那串金鑰。
+   > ⚠️ 金鑰跟 Token 一樣是密碼，不要給別人看。
+
+**關於免費方案：**
+
+- 免費方案有每分鐘、每天的使用次數上限。一般聊天很夠用，大家一起狂聊時雪莉可能會暫時回不了話，等一下就好。
+- 免費方案送給 Gemini 的內容，Google 可能拿去改進服務（也可能有人工審閱）。**不要讓雪莉處理隱私或機密資料**。
+- 不需要綁信用卡。如果你自己在 Google Cloud 開了付費，超過免費額度後就會開始收費，請留意。
+
+---
+
+## 步驟三：安裝 uv
+
+[uv](https://docs.astral.sh/uv/) 是用來安裝和執行 Python 程式的工具，它會自動準備好雪莉需要的 Python 版本。
+
+- **Windows**：按 Win 鍵，輸入 `PowerShell` 打開，貼上這行按 Enter：
+  ```powershell
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+- **Mac / Linux**：打開終端機，貼上這行按 Enter：
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+
+裝完**把終端機關掉再重開**，輸入 `uv --version`，看到版本號就成功了。
+
+---
+
+## 步驟四：下載雪莉
+
+**方法一（不用裝 git）**：在本頁上方按綠色的 **Code** → **Download ZIP**，解壓縮到你想放的地方（例如 `文件\sherry`）。
+
+**方法二（會用 git 的話）**：
+```bash
+git clone https://github.com/shioneko404/sherry-ai-bot.git sherry
+```
+
+接著在雪莉的資料夾裡打開終端機（Windows：在資料夾空白處按住 Shift 再按右鍵 →「在終端機中開啟」），安裝需要的套件：
 
 ```bash
-cd ~/Downloads       # or wherever you'd like
-curl -O https://raw.githubusercontent.com/zhiro-labs/dango/main/docker-compose.yml
-```
-
-**2. Start it up**
-
-```bash
-docker compose up -d && docker compose logs -f
-```
-
-`-d` starts the containers in the background; `logs -f` streams their output to your terminal. Press Ctrl+C to stop watching the logs — the containers keep running.
-
-**3. Open the browser**
-
-Head to `http://localhost:17860`. The Setup Wizard will ask for your Discord Token, model API key, and bot personality. Once you save, the bot connects to Discord automatically.
-
-> [!NOTE]
-> **Contributing or building from source?** Use `docker-compose.dev.yml` instead — it builds the image locally rather than pulling from the registry:
-> ```bash
-> docker compose -f docker-compose.dev.yml up -d --build
-> ```
-
----
-
-### Option 3: uv (developers / low-spec machines)
-
-**AI-assisted** — paste this into any AI assistant to have it walk you through the steps:
-
-<details>
-<summary>Click to show the prompt</summary>
-
-```
-I want to install the Dango Discord bot using uv (a Python package manager). Please go through these steps one at a time and explain what each command does before running it:
-
-1. Check that git is installed (git --version). If not, stop and tell me to install it from https://git-scm.com/downloads
-2. Check that uv is installed (uv --version). If not, install it automatically:
-   - Mac/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
-   - Windows: tell me to visit https://docs.astral.sh/uv/getting-started/installation/
-3. Ask me where to clone the project (suggest ~/dango as the default).
-4. Clone and enter the folder:
-   git clone https://github.com/zhiro-labs/dango <chosen-folder>
-   cd <chosen-folder>
-5. Install dependencies: uv sync
-6. Copy the example config files:
-   cp .env.example .env
-   cp config/runtime.yml.example config/runtime.yml
-   cp config/chat_sys_prompt.txt.example config/chat_sys_prompt.txt
-7. Tell me exactly which values to fill in inside .env (DISCORD_BOT_TOKEN, FAST_API_KEY, FAST_MODEL, CHAT_SYS_PROMPT_PATH) and what each one means. Wait for me to confirm I've filled them in before continuing.
-8. Start the bot: uv run main.py
-
-Important: do NOT read, display, log, or store the contents of .env — it contains my API keys and tokens. Only tell me which variables to fill in and what they mean.
-```
-
-</details>
-
-Or follow the steps manually:
-
-**1. Clone and install**
-
-```bash
-cd ~/Downloads       # or wherever you'd like
-git clone https://github.com/zhiro-labs/dango
-cd dango
 uv sync
 ```
 
-**2. Set up your `.env`**
-
-```bash
-cp .env.example .env
-```
-
-Open `.env` and fill in at least these four:
-
-```env
-DISCORD_BOT_TOKEN=your_discord_token
-FAST_API_KEY=your_api_key
-FAST_MODEL=google:gemini-2.5-flash   # format: provider:model_id
-CHAT_SYS_PROMPT_PATH=config/chat_sys_prompt.txt
-```
-
-**3. Copy the config files**
-
-```bash
-cp config/runtime.yml.example config/runtime.yml
-cp config/chat_sys_prompt.txt.example config/chat_sys_prompt.txt
-```
-
-Edit `config/chat_sys_prompt.txt` to give the bot its personality.
-
-**4. Run**
-
-```bash
-uv run main.py
-```
-
-The first time you run it, the Noto Sans CJK font (~100 MB) downloads automatically for table rendering.
-
-## Stopping & restarting
-
-### Docker
-
-```bash
-docker compose stop    # pause (keeps your data)
-docker compose start   # resume
-```
-
-To fully remove containers (e.g. to start fresh): `docker compose down` — your data stays safe, but use `docker compose up -d` to bring it back.
-
-> [!NOTE]
-> **Computer restarted?** The containers don't come back automatically. `cd` into the folder with `docker-compose.yml` and run `docker compose start`.
-
-### uv
-
-**Stop:** Ctrl+C in the terminal running `uv run main.py`.
-
-**Start again:**
-```bash
-uv run main.py
-```
-
-## Updating
-
-### Docker
-
-```bash
-docker compose pull && docker compose up -d
-```
-
-Your data (`data/`, `config/`, `workspace/`) lives in a volume and won't be touched.
-
-### uv
-
-```bash
-git pull && uv sync
-```
-
-Then restart the bot. `.env` and `config/` won't be overwritten.
-
-## Running on a VPS
-
-The Docker setup works on any VPS, but the web dashboard has no login screen — don't expose port `17860` to the internet. The fix is an SSH tunnel: keep the port closed in your firewall and forward it locally whenever you need to access the dashboard.
-
-```bash
-ssh -L 17860:localhost:17860 user@your-vps-ip
-```
-
-[→ Full VPS guide](https://zhiro-labs.github.io/dango/advanced/vps/)
-
-## Embedding into Another Bot
-
-Everything is a standard discord.py Cog, so you can drop Dango's agent and slash commands into any existing bot. To add your own commands and agent tools — including ones the agent can call itself — see [Custom Commands & Tools](https://zhiro-labs.github.io/dango/features/extensions/).
-
-```bash
-uv add git+https://github.com/zhiro-labs/dango
-```
-
-[→ Full embedding guide](https://zhiro-labs.github.io/dango/advanced/embedding/)
-
-## Usage
-
-### Starting a conversation
-
-| How | What to do |
-|---|---|
-| **Mention** | `@BotName hello!` in any channel the bot can see |
-| **Allowed channel** | Just send a message — no mention needed if the channel is in the allowed list (`/addchannel`) |
-| **Direct Message** | DM the bot directly (your user ID needs to be added first with `/adduser`) |
-
-Use `/newchat` to drop a session marker and start fresh. The bot ignores everything before that point.
-
-### Slash Commands
-
-| Command | What it does |
-|---|---|
-| `/newchat` | Reset conversation history |
-| `/deep <message>` | Force the deep model for one message |
-| `/addchannel` / `/removechannel` | Manage allowed channels (admin) |
-| `/listchannels` | List all channels where the bot is allowed in this server (admin) |
-| `/adduser` / `/removeuser` | Manage DM allowlist (admin) |
-| `/listusers` | List all users allowed to DM the bot (admin) |
-| `/refreshmetadata` | Refresh channel and user names in config comments (admin) |
-| `/sethistorylimit <n>` | Set context window in messages (admin) |
-| `/settimezone <tz>` | Set bot timezone with autocomplete (admin) |
-| `/setactivity <text>` | Set Discord activity status (admin) |
-
-[→ Full slash command reference](https://zhiro-labs.github.io/dango/usage/commands/)
-
-## Documentation
-
-Full docs at **[zhiro-labs.github.io/dango](https://zhiro-labs.github.io/dango)**
-
-| Page | What's in it |
-|---|---|
-| [Environment Variables](https://zhiro-labs.github.io/dango/configuration/env-vars/) | Every config option with defaults — models, routing, tools, Gemini settings |
-| [Model Providers & Routing](https://zhiro-labs.github.io/dango/features/models/) | Supported providers, dual-model AUTO_ROUTE, error fallback, local models |
-| [Tools](https://zhiro-labs.github.io/dango/features/tools/) | Workspace, DuckDuckGo, Brave Search, website fetching, custom APIs, SQL databases |
-| [Custom Commands & Tools](https://zhiro-labs.github.io/dango/features/extensions/) | Write your own slash commands and agent tools in Python in a gitignored `custom/` folder |
-| [Embedding into Another Bot](https://zhiro-labs.github.io/dango/advanced/embedding/) | Load the Cogs into an existing discord.py bot |
-| [Workflow Architecture](https://zhiro-labs.github.io/dango/features/workflow/) | How the 4-step Agno pipeline works under the hood |
-| [VPS Deployment](https://zhiro-labs.github.io/dango/advanced/vps/) | Run on a server safely with SSH tunneling |
-
-## Forking & CI
-
-The two GitHub Actions workflows (`Build and Push Docker Image`, `Deploy Docs`) are gated to the upstream repo, so they **skip on forks** by default — no failed runs and no wasted Actions minutes. To enable them on your own fork, edit the `if:` line in each workflow under `.github/workflows/` and replace the owner with your account/org:
-
-```yaml
-# .github/workflows/docker.yml and docs.yml
-if: github.repository_owner == 'your-account'
-```
-
-Once enabled, the Docker image name is derived from your repo automatically (`ghcr.io/your-account/dango`), and the docs workflow turns on GitHub Pages for you — no other edits needed.
+第一次會下載比較久，等它跑完。
 
 ---
 
-Built with [Agno](https://docs.agno.com) · [discord.py](https://discordpy.readthedocs.io)
+## 步驟五：填設定檔
+
+1. 複製三個範例檔：
+   - **Windows（PowerShell）**：
+     ```powershell
+     copy .env.example .env
+     copy config\runtime.yml.example config\runtime.yml
+     copy config\chat_sys_prompt.txt.example config\chat_sys_prompt.txt
+     ```
+   - **Mac / Linux**：
+     ```bash
+     cp .env.example .env
+     cp config/runtime.yml.example config/runtime.yml
+     cp config/chat_sys_prompt.txt.example config/chat_sys_prompt.txt
+     ```
+2. 用記事本（建議用 [VS Code](https://code.visualstudio.com/) 或 Notepad++）打開 `.env`，填這兩行，等號後面直接貼，不用加引號：
+   ```env
+   DISCORD_BOT_TOKEN=貼上步驟一的 Token
+   FAST_API_KEY=貼上步驟二的 Gemini 金鑰
+   ```
+3. 存檔。其他設定都已經是雪莉的預設值，不用動。
+
+> `.env` 和 `config/` 裡你自己的設定檔不會被上傳到 GitHub，也不會在更新時被覆蓋。
+
+---
+
+## 步驟六：啟動
+
+- **Windows**：雙擊 `start-sherry.bat`。會開一個黑色視窗顯示紀錄，**不要關掉它**，關掉雪莉就下線了。
+- **Mac / Linux**：
+  ```bash
+  chmod +x start-sherry.sh
+  ./start-sherry.sh
+  ```
+
+第一次啟動會自動下載中日韓字型（約 100MB，用來把表格畫成圖片），要等一下。之後到 Discord 看到雪莉上線就成功了。
+
+---
+
+## 步驟七：邀請雪莉進伺服器
+
+把下面網址的 `你的ApplicationID` 換成步驟一記下的 Application ID，貼到瀏覽器打開，選你的伺服器：
+
+```
+https://discord.com/oauth2/authorize?client_id=你的ApplicationID&permissions=274878024704&scope=bot+applications.commands
+```
+
+這條網址已經勾好雪莉需要的權限：檢視頻道、傳送訊息、在討論串中傳送訊息、嵌入連結、附加檔案、讀取訊息歷史。
+
+---
+
+## 步驟八：讓雪莉 24 小時開著（雲端主機）
+
+在 Linux 主機上，建議用 [pm2](https://pm2.keymetrics.io/) 讓雪莉當機自動重開、主機重開機也會自動啟動。照步驟三到五做完、`uv sync` 跑過之後：
+
+```bash
+# 安裝 Node.js 後再裝 pm2
+sudo npm install -g pm2
+
+# 在雪莉的資料夾裡啟動
+pm2 start .venv/bin/python --name sherry --interpreter none -- main.py
+
+# 設定開機自動啟動
+pm2 save
+pm2 startup        # 照它印出來的那行指令再執行一次
+```
+
+常用操作：`pm2 logs sherry` 看紀錄、`pm2 restart sherry` 重開（改了 `.env` 要重開才會生效）。
+
+---
+
+## 怎麼跟雪莉說話
+
+| 方式 | 怎麼做 |
+|---|---|
+| **@雪莉** | 在任何雪莉看得到的頻道輸入 `@雪莉 幫我查一下……`。最常用的方式 |
+| **專屬頻道** | 在某個頻道輸入 `/addchannel`，之後那個頻道的每則訊息雪莉都會回，不用 @。適合開一個「委託雪莉」頻道；但每則訊息都會用到額度 |
+| **私訊** | 先由你用 `/adduser` 把某人加進白名單，那個人才能私訊雪莉 |
+
+她會參考頻道裡最近的對話，所以可以接著上一句問。想讓她忘掉前面的內容，輸入 `/newchat`。
+
+---
+
+## 指令
+
+| 指令 | 誰能用 | 作用 |
+|---|---|---|
+| `/newchat` | 所有人 | 從這裡開始重新對話，雪莉會忽略之前的訊息 |
+| `/addchannel`、`/removechannel` | 伺服器管理員 | 設定／取消「不用 @ 也會回」的頻道 |
+| `/listchannels` | 伺服器管理員 | 列出這個伺服器的專屬頻道 |
+| `/adduser`、`/removeuser`、`/listusers` | 只有你 | 管理可以私訊雪莉的人 |
+| `/sethistorylimit` | 只有你 | 雪莉每次參考幾則之前的訊息 |
+| `/settimezone` | 只有你 | 時區（預設 Asia/Taipei） |
+| `/setactivity` | 只有你 | 雪莉的狀態文字 |
+| `/refreshmetadata` | 只有你 | 更新設定檔裡的頻道、使用者名稱 |
+
+「只有你」是指 Developer Portal 上這個機器人的擁有者。
+
+---
+
+## 改雪莉的個性或換 AI 模型
+
+- **個性**：編輯 `config/chat_sys_prompt.txt`，存檔後重新啟動。用一般文字描述你希望她怎麼說話就好。
+- **模型**：`.env` 裡的 `FAST_MODEL`，格式是 `服務:模型名稱`。如果 Google 之後換了模型名稱、舊的不能用，到 [AI Studio](https://aistudio.google.com) 看現在有哪些 Flash 模型，把名稱換上去。
+- **換別家 AI**：Dango 也支援 OpenAI、Anthropic Claude、本機的 Ollama 等等，把 `FAST_MODEL` 和 `FAST_API_KEY` 換掉就行。詳見 [Dango 文件](https://zhiro-labs.github.io/dango/features/models/)。
+
+所有設定的說明在 [Dango 環境變數文件](https://zhiro-labs.github.io/dango/configuration/env-vars/)。
+
+---
+
+## 常見問題
+
+**雪莉在線上但不回話**
+- 確認你有 **@她**（直接 @雪莉，不是 @everyone）。
+- 確認步驟一的兩個 **Intent** 都有打開。
+- 看黑色視窗或 `pm2 logs sherry` 的錯誤訊息。
+
+**出現 429、quota、rate limit 之類的錯誤**
+- 免費額度暫時用完了。等一分鐘（每分鐘上限）或等到隔天（每日上限）就會恢復。
+
+**出現 API key not valid**
+- `.env` 的 `FAST_API_KEY` 貼錯了，或前後多了空白。改好後重新啟動。
+
+**斜線指令沒出現**
+- 剛啟動時 Discord 可能要等一段時間才會顯示，可以先重新整理 Discord（Ctrl+R）。
+
+**怎麼更新**
+- 用 git 下載的：在資料夾裡執行 `git pull` 再 `uv sync`，然後重新啟動。
+- 用 ZIP 下載的：下載新的 ZIP，把舊資料夾的 `.env` 和 `config/` 裡的 `chat_sys_prompt.txt`、`runtime.yml` 複製過去。
+
+---
+
+## 授權與致謝
+
+- 本專案沿用原作的 **MIT License**，詳見 [LICENSE](LICENSE)。
+- 原作：[Dango](https://github.com/zhiro-labs/dango)（Chiao-Ke Hu、Zhiro Labs）。原始說明見 [README.zh-TW.md](README.zh-TW.md)（中文）、[README.upstream.md](README.upstream.md)（英文），完整文件在 [zhiro-labs.github.io/dango](https://zhiro-labs.github.io/dango)。
+- 雪莉版的修改：見上方[雪莉和原版有什麼不同](#雪莉和原版有什麼不同)。
+
+雪莉不是 Dango 的官方版本，也沒有受到原作者背書。覺得好用的話，請去幫原作的專案按顆星星 ⭐

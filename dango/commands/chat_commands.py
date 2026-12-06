@@ -266,10 +266,7 @@ class ChatCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        print(
-            f"📨 [on_message] Received message from {message.author.display_name} in "
-            f"#{message.channel.name if hasattr(message.channel, 'name') else 'DM'}"
-        )
+        # Sherry local patch: don't log every message's author; only log when Sherry will respond
 
         if message.author == self.bot.user:
             return
@@ -277,11 +274,21 @@ class ChatCog(commands.Cog):
         is_dm = isinstance(message.channel, discord.DMChannel)
         is_allowed_dm_user = message.author.id in self.runtime_config.allowed_users
         is_in_allowed_channel = message.channel.id in self.runtime_config.allowed_channels
-        is_mentioned = self.bot.user.mentioned_in(message)
+        # Sherry local patch: @everyone / @here does not count as calling Sherry
+        # (mentioned_in() is True for @everyone). Count a direct @Sherry or her own bot role.
+        is_mentioned = self.bot.user in message.mentions or any(
+            r.tags is not None and r.tags.bot_id == self.bot.user.id
+            for r in message.role_mentions
+        )
 
         should_respond = (is_dm and is_allowed_dm_user) or (
             not is_dm and (is_mentioned or is_in_allowed_channel)
         )
+        if should_respond:
+            print(
+                f"📨 [on_message] Message from {message.author.display_name} in "
+                f"#{message.channel.name if hasattr(message.channel, 'name') else 'DM'}"
+            )
 
         if not ENABLE_MESSAGE_BATCHING:
             if not should_respond:

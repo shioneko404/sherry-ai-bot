@@ -16,6 +16,15 @@ class AdminCog(commands.Cog):
         self.bot = bot
         self.runtime_config = runtime_config
 
+    async def _owner_only(self, interaction: discord.Interaction) -> bool:
+        # Sherry local patch: these settings are shared by every server, so only the bot owner may change them
+        if await self.bot.is_owner(interaction.user):
+            return True
+        await interaction.response.send_message(
+            "\U0001F575\ufe0f 這個設定會影響所有伺服器，只有雪莉的主人能改哦。", ephemeral=True
+        )
+        return False
+
     @app_commands.command(
         name="addchannel", description="Add current channel to bot's allowed list"
     )
@@ -153,6 +162,8 @@ class AdminCog(commands.Cog):
     @app_commands.command(name="adduser", description="Add a user to bot's allowed DM list")
     @app_commands.default_permissions(administrator=True)
     async def adduser(self, interaction: discord.Interaction, user: discord.User):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -196,6 +207,8 @@ class AdminCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def removeuser(self, interaction: discord.Interaction, user: discord.User):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -234,6 +247,8 @@ class AdminCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def listusers(self, interaction: discord.Interaction):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -272,6 +287,8 @@ class AdminCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def refreshmetadata(self, interaction: discord.Interaction):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -335,6 +352,8 @@ class AdminCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def sethistorylimit(self, interaction: discord.Interaction, limit: int):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -363,6 +382,8 @@ class AdminCog(commands.Cog):
     )
     @app_commands.default_permissions(administrator=True)
     async def setactivity(self, interaction: discord.Interaction, activity: str):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
@@ -403,6 +424,8 @@ class AdminCog(commands.Cog):
     @app_commands.describe(timezone="The timezone to set (e.g., Asia/Tokyo)")
     @app_commands.default_permissions(administrator=True)
     async def settimezone(self, interaction: discord.Interaction, timezone: str):
+        if not await self._owner_only(interaction):
+            return
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
