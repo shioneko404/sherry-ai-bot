@@ -20,7 +20,8 @@ async def send_discord_response(step_input: StepInput, _bot=None) -> StepOutput:
     message_id = message_data.get("message_id")
 
     if data.get("error"):
-        response_text = data.get("error_message", "An error occurred while processing your message.")
+        # Sherry local patch: default error message in Chinese
+        response_text = data.get("error_message", "嗚……調查途中出了點問題，請稍後再試一次。")
         table_images = []
         extracted_tables_files = []
     else:

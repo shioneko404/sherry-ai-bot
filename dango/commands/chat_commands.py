@@ -247,6 +247,7 @@ def _merge_burst_messages(
     return data
 
 
+# Sherry local patch: slash command names, options and replies are translated to Traditional Chinese
 class ChatCog(commands.Cog):
     def __init__(
         self,
@@ -410,7 +411,7 @@ class ChatCog(commands.Cog):
                 traceback.print_exc()
                 try:
                     await carrier.channel.send(
-                        f"Sorry, an error occurred while processing your message. Error: {e}"
+                        f"嗚……調查途中出了點問題，請稍後再試一次。（錯誤：{e}）"
                     )
                 except Exception as send_error:
                     print(f"❌ [on_message] Failed to send error message: {send_error}")
@@ -476,27 +477,28 @@ class ChatCog(commands.Cog):
                 pass
 
     @app_commands.command(
-        name="newchat", description="Start a new chat session by sending a marker"
+        name="新對話", description="開始新的對話，雪莉會忘掉這之前的內容"
     )
     async def newchat(self, interaction: discord.Interaction):
         try:
-            await interaction.response.send_message("[new chat] ---", ephemeral=False)
+            await interaction.response.send_message("[new chat] ---\n🔍 新的委託開始了！之前的對話雪莉就不參考囉～", ephemeral=False)
             print(
                 f"✅ [newchat] New chat marker sent in {interaction.channel.name if hasattr(interaction.channel, 'name') else 'DM'}"
             )
         except Exception as e:
             print(f"❌ [newchat] Error sending new chat marker: {e}")
             await interaction.response.send_message(
-                "Failed to send new chat marker.", ephemeral=True
+                "❌ 開始新對話失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="deep",
-        description="Send a message and force the deep model to respond",
+        name="深度思考",
+        description="強制用深度模型回答這則訊息（要先設定 DEEP_MODEL）",
     )
+    @app_commands.rename(message="訊息", image="圖片")
     @app_commands.describe(
-        message="Your message for the deep model",
-        image="Optional image attachment",
+        message="要問的內容",
+        image="（選填）附加一張圖片",
     )
     async def deep_command(
         self,
@@ -506,24 +508,25 @@ class ChatCog(commands.Cog):
     ):
         if get_agents().deep is None:
             await interaction.response.send_message(
-                "❌ `DEEP_MODEL` is not configured — `/deep` is unavailable.",
+                "❌ 還沒有設定深度模型（`DEEP_MODEL`），沒辦法用這個指令。",
                 ephemeral=True,
             )
             return
         await self._run_slash_turn(
             interaction, message, image,
             kind="deep", label="deep", flags={"_force_deep": True},
-            failure="Failed to process deep model request.",
+            failure="❌ 深度思考失敗了，請稍後再試。",
         )
 
     @app_commands.command(
-        name="skill",
-        description="Send a message and force a specific skill to be applied",
+        name="技能",
+        description="指定一個技能來處理這則訊息（要先開啟技能功能）",
     )
+    @app_commands.rename(name="技能名稱", message="訊息", image="圖片")
     @app_commands.describe(
-        name="The skill to apply",
-        message="Your message",
-        image="Optional image attachment",
+        name="要使用的技能",
+        message="要問的內容",
+        image="（選填）附加一張圖片",
     )
     async def skill_command(
         self,
@@ -535,14 +538,13 @@ class ChatCog(commands.Cog):
         available = list_skill_names()
         if not available:
             await interaction.response.send_message(
-                "❌ No skills are available — enable skills and add at least one "
-                "to use `/skill`.",
+                "❌ 目前沒有可用的技能，要先開啟技能功能並加入至少一個技能。",
                 ephemeral=True,
             )
             return
         if name not in available:
             await interaction.response.send_message(
-                f"❌ Unknown skill `{name}`. Available: "
+                f"❌ 找不到技能 `{name}`。可以用的有："
                 + ", ".join(f"`{n}`" for n in available),
                 ephemeral=True,
             )
@@ -550,7 +552,7 @@ class ChatCog(commands.Cog):
         await self._run_slash_turn(
             interaction, message, image,
             kind="skill", label=f"skill: {name}", flags={"_force_skill": name},
-            failure="Failed to process skill request.",
+            failure="❌ 技能處理失敗了，請稍後再試。",
         )
 
     @skill_command.autocomplete("name")

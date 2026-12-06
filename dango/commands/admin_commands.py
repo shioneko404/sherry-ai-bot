@@ -1,5 +1,7 @@
 """Admin-related Discord Cog"""
 
+# Sherry local patch: slash command names, options and replies are translated to Traditional Chinese
+
 from zoneinfo import available_timezones
 
 import discord
@@ -26,14 +28,14 @@ class AdminCog(commands.Cog):
         return False
 
     @app_commands.command(
-        name="addchannel", description="Add current channel to bot's allowed list"
+        name="新增頻道", description="讓雪莉在這個頻道不用 @ 也會回話"
     )
     @app_commands.default_permissions(administrator=True)
     async def addchannel(self, interaction: discord.Interaction):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -51,32 +53,32 @@ class AdminCog(commands.Cog):
 
             if was_added:
                 await interaction.response.send_message(
-                    f"✅ Added {interaction.channel.mention} to allowed channels list",
+                    f"✅ 收到！之後在 {interaction.channel.mention} 不用 @ 我也會回話～",
                     ephemeral=True,
                 )
                 print(f"✅ [addchannel] Added channel {channel_id} to allowed list")
             else:
                 await interaction.response.send_message(
-                    f"ℹ️ {interaction.channel.mention} is already in the allowed list",
+                    f"ℹ️ {interaction.channel.mention} 本來就是我會回話的頻道了。",
                     ephemeral=True,
                 )
                 print(f"ℹ️ [addchannel] Channel {channel_id} already in allowed list")
         except Exception as e:
             print(f"❌ [addchannel] Error adding channel: {e}")
             await interaction.response.send_message(
-                "Failed to add channel to allowed list.", ephemeral=True
+                "❌ 新增頻道失敗了，請稍後再試。", ephemeral=True
             )
 
     @app_commands.command(
-        name="removechannel",
-        description="Remove current channel from bot's allowed list",
+        name="移除頻道",
+        description="取消這個頻道的「不用 @ 也會回話」",
     )
     @app_commands.default_permissions(administrator=True)
     async def removechannel(self, interaction: discord.Interaction):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -86,7 +88,7 @@ class AdminCog(commands.Cog):
 
             if was_removed:
                 await interaction.response.send_message(
-                    f"✅ Removed {interaction.channel.mention} from allowed channels list",
+                    f"✅ 好的，之後在 {interaction.channel.mention} 要 @ 我才會回話。",
                     ephemeral=True,
                 )
                 print(
@@ -94,7 +96,7 @@ class AdminCog(commands.Cog):
                 )
             else:
                 await interaction.response.send_message(
-                    f"ℹ️ {interaction.channel.mention} was not in the allowed list",
+                    f"ℹ️ {interaction.channel.mention} 本來就不在清單裡。",
                     ephemeral=True,
                 )
                 print(
@@ -103,19 +105,19 @@ class AdminCog(commands.Cog):
         except Exception as e:
             print(f"❌ [removechannel] Error removing channel: {e}")
             await interaction.response.send_message(
-                "Failed to remove channel from allowed list.", ephemeral=True
+                "❌ 移除頻道失敗了，請稍後再試。", ephemeral=True
             )
 
     @app_commands.command(
-        name="listchannels",
-        description="List all channels where bot is allowed in this server",
+        name="頻道清單",
+        description="列出這個伺服器裡，雪莉不用 @ 也會回話的頻道",
     )
     @app_commands.default_permissions(administrator=True)
     async def listchannels(self, interaction: discord.Interaction):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -123,7 +125,7 @@ class AdminCog(commands.Cog):
             allowed = self.runtime_config.allowed_channels
             if not allowed:
                 await interaction.response.send_message(
-                    "ℹ️ No channels in allowed list. Bot will only respond to mentions.",
+                    "ℹ️ 目前沒有設定任何頻道，雪莉只會在被 @ 時回話。",
                     ephemeral=True,
                 )
             else:
@@ -136,17 +138,17 @@ class AdminCog(commands.Cog):
                         and channel.guild.id == interaction.guild.id
                     ):
                         channel_mentions.append(
-                            f"• {channel.mention} (ID: {channel_id})"
+                            f"• {channel.mention}（ID：{channel_id}）"
                         )
 
                 if not channel_mentions:
                     await interaction.response.send_message(
-                        f"ℹ️ No allowed channels in **{interaction.guild.name}**.",
+                        f"ℹ️ **{interaction.guild.name}** 裡沒有設定任何頻道，雪莉只會在被 @ 時回話。",
                         ephemeral=True,
                     )
                 else:
                     message = (
-                        f"**Allowed Channels in {interaction.guild.name}:**\n"
+                        f"**{interaction.guild.name} 裡不用 @ 也會回話的頻道：**\n"
                         + "\n".join(channel_mentions)
                     )
                     await interaction.response.send_message(message, ephemeral=True)
@@ -156,10 +158,12 @@ class AdminCog(commands.Cog):
         except Exception as e:
             print(f"❌ [listchannels] Error listing channels: {e}")
             await interaction.response.send_message(
-                "Failed to list allowed channels.", ephemeral=True
+                "❌ 讀取頻道清單失敗了。", ephemeral=True
             )
 
-    @app_commands.command(name="adduser", description="Add a user to bot's allowed DM list")
+    @app_commands.command(name="新增私訊對象", description="允許某位使用者私訊雪莉（只有主人能用）")
+    @app_commands.rename(user="使用者")
+    @app_commands.describe(user="要允許私訊雪莉的人")
     @app_commands.default_permissions(administrator=True)
     async def adduser(self, interaction: discord.Interaction, user: discord.User):
         if not await self._owner_only(interaction):
@@ -167,7 +171,7 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -182,7 +186,7 @@ class AdminCog(commands.Cog):
 
             if was_added:
                 await interaction.response.send_message(
-                    f"✅ Added {user.mention} to allowed DM users list",
+                    f"✅ {user.mention} 現在可以私訊雪莉了。",
                     ephemeral=True,
                 )
                 print(
@@ -190,7 +194,7 @@ class AdminCog(commands.Cog):
                 )
             else:
                 await interaction.response.send_message(
-                    f"ℹ️ {user.mention} is already in the allowed DM list",
+                    f"ℹ️ {user.mention} 本來就可以私訊雪莉了。",
                     ephemeral=True,
                 )
                 print(
@@ -199,12 +203,14 @@ class AdminCog(commands.Cog):
         except Exception as e:
             print(f"❌ [adduser] Error adding user: {e}")
             await interaction.response.send_message(
-                "Failed to add user to allowed DM list.", ephemeral=True
+                "❌ 新增私訊對象失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="removeuser", description="Remove a user from bot's allowed DM list"
+        name="移除私訊對象", description="取消某位使用者私訊雪莉的權限（只有主人能用）"
     )
+    @app_commands.rename(user="使用者")
+    @app_commands.describe(user="要取消私訊權限的人")
     @app_commands.default_permissions(administrator=True)
     async def removeuser(self, interaction: discord.Interaction, user: discord.User):
         if not await self._owner_only(interaction):
@@ -212,7 +218,7 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -222,7 +228,7 @@ class AdminCog(commands.Cog):
 
             if was_removed:
                 await interaction.response.send_message(
-                    f"✅ Removed {user.mention} from allowed DM users list",
+                    f"✅ 已取消 {user.mention} 私訊雪莉的權限。",
                     ephemeral=True,
                 )
                 print(
@@ -230,7 +236,7 @@ class AdminCog(commands.Cog):
                 )
             else:
                 await interaction.response.send_message(
-                    f"ℹ️ {user.mention} was not in the allowed DM list",
+                    f"ℹ️ {user.mention} 本來就不在私訊名單裡。",
                     ephemeral=True,
                 )
                 print(
@@ -239,11 +245,11 @@ class AdminCog(commands.Cog):
         except Exception as e:
             print(f"❌ [removeuser] Error removing user: {e}")
             await interaction.response.send_message(
-                "Failed to remove user from allowed DM list.", ephemeral=True
+                "❌ 移除私訊對象失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="listusers", description="List all users allowed to DM the bot"
+        name="私訊名單", description="列出所有可以私訊雪莉的人（只有主人能用）"
     )
     @app_commands.default_permissions(administrator=True)
     async def listusers(self, interaction: discord.Interaction):
@@ -252,7 +258,7 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -260,7 +266,7 @@ class AdminCog(commands.Cog):
             allowed = self.runtime_config.allowed_users
             if not allowed:
                 await interaction.response.send_message(
-                    "ℹ️ No users in allowed DM list.",
+                    "ℹ️ 私訊名單是空的。",
                     ephemeral=True,
                 )
             else:
@@ -268,22 +274,22 @@ class AdminCog(commands.Cog):
                 for user_id in allowed:
                     user = await self.bot.fetch_user(user_id)
                     if user:
-                        user_mentions.append(f"• {user.mention} (ID: {user_id})")
+                        user_mentions.append(f"• {user.mention}（ID：{user_id}）")
                     else:
-                        user_mentions.append(f"• Unknown user (ID: {user_id})")
+                        user_mentions.append(f"• 未知的使用者（ID：{user_id}）")
 
-                message = "**Allowed DM Users:**\n" + "\n".join(user_mentions)
+                message = "**可以私訊雪莉的人：**\n" + "\n".join(user_mentions)
                 await interaction.response.send_message(message, ephemeral=True)
                 print(f"✅ [listusers] Listed {len(allowed)} allowed users")
         except Exception as e:
             print(f"❌ [listusers] Error listing users: {e}")
             await interaction.response.send_message(
-                "Failed to list allowed users.", ephemeral=True
+                "❌ 讀取私訊名單失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="refreshmetadata",
-        description="Refresh all channel and user names in config comments",
+        name="更新名稱紀錄",
+        description="重新整理設定檔裡記錄的頻道和使用者名稱（只有主人能用）",
     )
     @app_commands.default_permissions(administrator=True)
     async def refreshmetadata(self, interaction: discord.Interaction):
@@ -292,7 +298,7 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
@@ -329,7 +335,7 @@ class AdminCog(commands.Cog):
             )
 
             await interaction.followup.send(
-                f"✅ Refreshed metadata for {len(channel_updates)} channel(s) and {len(user_updates)} user(s)",
+                f"✅ 已更新 {len(channel_updates)} 個頻道、{len(user_updates)} 位使用者的名稱紀錄。",
                 ephemeral=True,
             )
             print(
@@ -339,17 +345,19 @@ class AdminCog(commands.Cog):
             print(f"❌ [refreshmetadata] Error refreshing metadata: {e}")
             try:
                 await interaction.followup.send(
-                    "Failed to refresh metadata.", ephemeral=True
+                    "❌ 更新名稱紀錄失敗了。", ephemeral=True
                 )
             except Exception:
                 await interaction.response.send_message(
-                    "Failed to refresh metadata.", ephemeral=True
+                    "❌ 更新名稱紀錄失敗了。", ephemeral=True
                 )
 
     @app_commands.command(
-        name="sethistorylimit",
-        description="Set the number of messages to include in conversation history",
+        name="對話記憶",
+        description="設定雪莉回話時參考幾則之前的訊息（只有主人能用）",
     )
+    @app_commands.rename(limit="則數")
+    @app_commands.describe(limit="要參考最近幾則訊息")
     @app_commands.default_permissions(administrator=True)
     async def sethistorylimit(self, interaction: discord.Interaction, limit: int):
         if not await self._owner_only(interaction):
@@ -357,14 +365,14 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
 
             self.runtime_config.set_history_limit(limit)
             await interaction.response.send_message(
-                f"✅ History limit set to {limit} messages",
+                f"✅ 之後回話會參考最近 {limit} 則訊息。",
                 ephemeral=True,
             )
             print(f"✅ [sethistorylimit] History limit updated to {limit}")
@@ -373,13 +381,15 @@ class AdminCog(commands.Cog):
         except Exception as e:
             print(f"❌ [sethistorylimit] Error setting history limit: {e}")
             await interaction.response.send_message(
-                "Failed to set history limit.", ephemeral=True
+                "❌ 設定對話記憶失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="setactivity",
-        description="Set the bot's Discord activity status message",
+        name="狀態文字",
+        description="設定雪莉在 Discord 上顯示的狀態（只有主人能用）",
     )
+    @app_commands.rename(activity="文字")
+    @app_commands.describe(activity="要顯示的狀態文字（最多 128 字）")
     @app_commands.default_permissions(administrator=True)
     async def setactivity(self, interaction: discord.Interaction, activity: str):
         if not await self._owner_only(interaction):
@@ -387,14 +397,14 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
 
             if len(activity) > 128:
                 await interaction.response.send_message(
-                    "❌ Activity message is too long (max 128 characters).",
+                    "❌ 狀態文字太長了（最多 128 個字）。",
                     ephemeral=True,
                 )
                 return
@@ -407,21 +417,22 @@ class AdminCog(commands.Cog):
             )
 
             await interaction.response.send_message(
-                f"✅ Bot activity updated to: {activity}\n(Will persist after bot restart)",
+                f"✅ 狀態已改成：{activity}\n（重新啟動後也會保留）",
                 ephemeral=True,
             )
             print(f"✅ [setactivity] Activity updated to: {activity}")
         except Exception as e:
             print(f"❌ [setactivity] Error setting activity: {e}")
             await interaction.response.send_message(
-                "Failed to set activity status.", ephemeral=True
+                "❌ 設定狀態失敗了。", ephemeral=True
             )
 
     @app_commands.command(
-        name="settimezone",
-        description="Set the bot's timezone for timestamps",
+        name="時區",
+        description="設定雪莉使用的時區（只有主人能用）",
     )
-    @app_commands.describe(timezone="The timezone to set (e.g., Asia/Tokyo)")
+    @app_commands.rename(timezone="時區")
+    @app_commands.describe(timezone="要設定的時區（例如 Asia/Taipei）")
     @app_commands.default_permissions(administrator=True)
     async def settimezone(self, interaction: discord.Interaction, timezone: str):
         if not await self._owner_only(interaction):
@@ -429,28 +440,28 @@ class AdminCog(commands.Cog):
         try:
             if not interaction.guild:
                 await interaction.response.send_message(
-                    "❌ This command can only be used in a server, not in DMs.",
+                    "❌ 這個指令只能在伺服器裡用，不能在私訊用哦。",
                     ephemeral=True,
                 )
                 return
 
             if timezone not in available_timezones():
                 await interaction.response.send_message(
-                    f"❌ Invalid timezone: {timezone}",
+                    f"❌ 找不到這個時區：{timezone}",
                     ephemeral=True,
                 )
                 return
 
             self.runtime_config.set_timezone(timezone)
             await interaction.response.send_message(
-                f"✅ Timezone set to: {timezone}",
+                f"✅ 時區已設定為：{timezone}",
                 ephemeral=True,
             )
             print(f"✅ [settimezone] Timezone updated to: {timezone}")
         except Exception as e:
             print(f"❌ [settimezone] Error setting timezone: {e}")
             await interaction.response.send_message(
-                "Failed to set timezone.", ephemeral=True
+                "❌ 設定時區失敗了。", ephemeral=True
             )
 
     @settimezone.autocomplete("timezone")
