@@ -21,6 +21,7 @@
 - [怎麼跟雪莉說話](#怎麼跟雪莉說話)
 - [指令](#指令)
 - [改雪莉的個性或換 AI 模型](#改雪莉的個性或換-ai-模型)
+- [想讓雪莉查更快（付費）](#想讓雪莉查更快gemini-付費google-搜尋)
 - [常見問題](#常見問題)
 - [授權與致謝](#授權與致謝)
 
@@ -227,7 +228,41 @@ pm2 startup        # 照它印出來的那行指令再執行一次
 
 ---
 
+## 想讓雪莉查更快（Gemini 付費＋Google 搜尋）
+
+免費設定下，雪莉查資料是「先用 DuckDuckGo 搜尋，再一頁一頁讀網頁」，每一步都要再問一次 Gemini，所以常要等幾十秒；Google 忙的時候還會一直重試。
+
+願意花一點錢的話，可以改用 **Gemini 內建的 Google 搜尋**：搜尋和讀資料在 Google 那邊一次做完，快很多。
+
+**費用**（2026 年 12 月的官方價格，以 [Gemini 價格頁](https://ai.google.dev/gemini-api/docs/pricing) 為準）
+- Gemini 3.8 Flash：每 100 萬 token 輸入 0.75 美元、輸出 3.75 美元；**2027 年 1 月 1 日起漲一倍**。
+- Google 搜尋：每月前 5,000 次免費，超過後每 1,000 次 14 美元。
+- 粗估查一題約 0.01～0.02 美元（100 題約 1～2 美元），實際依問題和回答長短而定。
+
+**做法**
+1. 到 [AI Studio 的專案頁](https://aistudio.google.com/projects)，找到雪莉金鑰所在的專案，在帳單方案欄位（英文介面是 Billing Tier）按「設定帳單」（英文介面是 Set up billing），照指示選國家、填聯絡資料和付款方式。
+2. 如果讓你選，建議選「**預付**」（英文介面是 Prepay），最低儲值 5 美元。錢用完雪莉就會停下來，不會被刷爆。不要開自動加值（Auto-reload），或開了也要設每月上限（Monthly Limit）。
+3. 通常 10 分鐘內就會生效。接著把 `.env` 的這幾行改成：
+   ```
+   GEMINI_SEARCH=true
+   GEMINI_URL_CONTEXT=true
+   ENABLE_DUCKDUCKGO=off
+   ENABLE_WEBSITE_TOOLS=off
+   ```
+4. 重新啟動雪莉。
+
+注意：
+- **免費方案不能用 Google 搜尋**。沒開付費就改這些設定，雪莉每次都會回 429 錯誤。
+- 開了付費之後，這個專案的金鑰用量就會開始計費。雪莉如果是「公開機器人」，任何人邀她、@她 都會花你的錢，請記得關掉。
+- 預付的金額 12 個月後過期，不能退款。Google Cloud 新帳戶的試用金不能用在 Gemini。
+- 花了多少錢、還剩多少，到 [AI Studio 的花費頁](https://aistudio.google.com/spend) 看。
+
+---
+
 ## 常見問題
+
+**雪莉需要代理（Proxy）嗎？**
+- 不需要。Gemini 不會擋雲端主機的 IP，直接跑就可以。（需要代理的是會播 YouTube 的機器人，例如[瑪格](https://github.com/shioneko404/margo-music-bot)。）
 
 **雪莉在線上但不回話**
 - 確認你有 **@她**（直接 @雪莉，不是 @everyone）。
@@ -236,6 +271,7 @@ pm2 startup        # 照它印出來的那行指令再執行一次
 
 **出現 429、quota（額度）、rate limit（速率限制）之類的錯誤**
 - 免費額度暫時用完了。等一分鐘（每分鐘上限）或等到隔天（每日上限）就會恢復。
+- 如果你把 `GEMINI_SEARCH` 改成 `true` 卻沒開付費，也會一直出現 429，見[想讓雪莉查更快](#想讓雪莉查更快gemini-付費google-搜尋)。
 
 **出現 API key not valid（API 金鑰無效）**
 - `.env` 的 `FAST_API_KEY` 貼錯了，或前後多了空白。改好後重新啟動。
