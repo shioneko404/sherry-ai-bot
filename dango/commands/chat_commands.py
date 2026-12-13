@@ -42,6 +42,8 @@ def _env_float(name: str, default: float) -> float:
 
 MESSAGE_BATCH_WINDOW = _env_float("MESSAGE_BATCH_WINDOW", 5.0)
 MESSAGE_BATCH_MAX_WAIT = _env_float("MESSAGE_BATCH_MAX_WAIT", 15.0)
+# Sherry local patch: 模型呼叫沒有逾時，卡住時「正在輸入」會一直亮著；超過這個秒數就放棄這次回覆
+WORKFLOW_TIMEOUT = _env_float("WORKFLOW_TIMEOUT", 180.0)
 
 
 def _embed_dicts(message: discord.Message) -> list[dict]:
@@ -403,7 +405,15 @@ class ChatCog(commands.Cog):
                     except (discord.NotFound, discord.Forbidden, discord.HTTPException) as e:
                         print(f"⚠️ [on_message] Could not fetch reference message: {e}")
 
-                await self.discord_workflow.arun(input=self._with_runtime_context(message_data))
+                try:
+                    await asyncio.wait_for(
+                        self.discord_workflow.arun(input=self._with_runtime_context(message_data)),
+                        timeout=WORKFLOW_TIMEOUT,
+                    )
+                except asyncio.TimeoutError:
+                    print(f"⏱️ [on_message] Workflow timed out after {WORKFLOW_TIMEOUT:.0f}s")
+                    await carrier.reply("嗚……這次調查花太久了，線索斷掉了。可以再說一次嗎？", mention_author=False)
+                    return
                 print("✅ [on_message] Workflow completed successfully")
 
             except Exception as e:
@@ -467,7 +477,10 @@ class ChatCog(commands.Cog):
 
             message_data = _build_slash_message_data(interaction, sent, text, image, self.bot.user.id)
             message_data.update(flags)
-            await self.discord_workflow.arun(input=self._with_runtime_context(message_data))
+            await asyncio.wait_for(
+                self.discord_workflow.arun(input=self._with_runtime_context(message_data)),
+                timeout=WORKFLOW_TIMEOUT,
+            )
             await interaction.followup.send("✅", ephemeral=True)
             print(f"✅ [{kind}] Processed {label} request from {author.display_name}")
 
