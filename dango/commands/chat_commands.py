@@ -18,7 +18,7 @@ from ..agent import get_agents, list_skill_names
 from ..utils.config_utils import env_onoff_to_bool
 from ..utils.discord_helpers import ROLE_MENTION_RE, USER_MENTION_RE, format_reply_context
 from ..utils.spoiler import apply_spoiler_mode
-from ..utils.daily_cap import check_daily_cap
+from ..utils.daily_cap import check_daily_cap, next_reset
 
 
 # ── Message batching ──────────────────────────────────────────────────────────
@@ -47,6 +47,14 @@ MESSAGE_BATCH_MAX_WAIT = _env_float("MESSAGE_BATCH_MAX_WAIT", 15.0)
 WORKFLOW_TIMEOUT = _env_float("WORKFLOW_TIMEOUT", 180.0)
 # Sherry local patch: 有設定每日上限的伺服器，今天的份用完時說的話
 SHARED_CAP_LINE = "嗚……今天這裡的聊天次數用完了，名偵探也得休息一下呢～明天再來找我吧！"
+# 設了「每幾小時重置」的伺服器用這句（{time}＝下次重置的時間）
+SHARED_CAP_SOON_LINE = "嗚……這裡的聊天次數暫時用完了，名偵探也得休息一下呢～{time} 再來找我吧！"
+
+
+def _cap_line(guild_id: int | None) -> str:
+    """聊天次數用完時要說的話：每天重置的伺服器說「明天」，每幾小時重置的說幾點再來。"""
+    when = next_reset(guild_id)
+    return SHARED_CAP_SOON_LINE.format(time=when) if when else SHARED_CAP_LINE
 
 
 def _embed_dicts(message: discord.Message) -> list[dict]:
@@ -393,10 +401,10 @@ class ChatCog(commands.Cog):
         # Sherry local patch: 有設定每日上限的伺服器先算次數，超過就不回
         cap = await asyncio.to_thread(check_daily_cap, getattr(carrier.guild, "id", None), self.bot.user.id)
         if cap != "ok":
-            print(f"🚫 [on_message] 今天的聊天上限已滿（{getattr(carrier.guild, 'name', '?')}）")
+            print(f"🚫 [on_message] 聊天上限已滿（{getattr(carrier.guild, 'name', '?')}）")
             if cap == "notify":
                 try:
-                    await carrier.reply(SHARED_CAP_LINE, mention_author=False)
+                    await carrier.reply(_cap_line(getattr(carrier.guild, "id", None)), mention_author=False)
                 except discord.HTTPException:
                     pass
             return
@@ -471,7 +479,7 @@ class ChatCog(commands.Cog):
             await interaction.response.defer(ephemeral=True)
             # Sherry local patch: 有設定每日上限的伺服器，斜線指令也一起算
             if await asyncio.to_thread(check_daily_cap, interaction.guild_id, self.bot.user.id) != "ok":
-                await interaction.followup.send(SHARED_CAP_LINE, ephemeral=True)
+                await interaction.followup.send(_cap_line(interaction.guild_id), ephemeral=True)
                 return
             author = interaction.user
 
