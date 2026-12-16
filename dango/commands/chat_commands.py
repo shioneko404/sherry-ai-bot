@@ -17,7 +17,7 @@ from discord.ext import commands
 from ..agent import get_agents, list_skill_names
 from ..utils.config_utils import env_onoff_to_bool
 from ..utils.discord_helpers import ROLE_MENTION_RE, USER_MENTION_RE, format_reply_context
-from ..utils.spoiler import apply_spoiler_mode
+from ..utils.spoiler import apply_spoiler_mode, spoiler_channel_ids
 from ..utils.daily_cap import check_daily_cap
 
 
@@ -443,8 +443,12 @@ class ChatCog(commands.Cog):
     def _with_runtime_context(self, message_data: dict[str, Any]) -> dict[str, Any]:
         """Add the bot and current runtime settings the workflow steps need."""
         message_data["_bot"] = self.bot
-        # Sherry local patch: 依伺服器的劇透模式取捨人設裡的 [劇透]／[不劇透] 行
-        message_data["_chat_sys_prompt"] = apply_spoiler_mode(self.chat_system_prompt, message_data.get("guild_id"))
+        # Sherry local patch: 依伺服器（或頻道）的劇透模式取捨人設裡的 [劇透]／[不劇透] 行
+        message_data["_chat_sys_prompt"] = apply_spoiler_mode(
+            self.chat_system_prompt,
+            message_data.get("guild_id"),
+            spoiler_channel_ids(self.bot, message_data.get("channel_id")),
+        )
         message_data["_history_limit"] = self.runtime_config.history_limit
         message_data["_timezone"] = self.runtime_config.timezone
         return message_data
