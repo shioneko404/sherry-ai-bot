@@ -1,7 +1,7 @@
 """雪莉自己的每日聊天上限（Sherry local patch）。
 
 有設定上限的伺服器，雪莉每要回一則話就算一次（Redis 的 wc:sn:<台灣日期>:<伺服器ID>），
-超過上限就不回，當天第一次超過時說一聲。上限存在 Redis 的 wc:sherry-caps（伺服器 ID → 句數），
+超過上限就不回；超過之後，每個人當天第一次找她時會說一聲（同一個人之後就不再回）。上限存在 Redis 的 wc:sherry-caps（伺服器 ID → 句數），
 用典獄長的 /聊天上限「雪莉上限」設定。這個計數跟魔女們的分開，不會吃掉魔女的句數。
 沒有設定上限的伺服器照舊，不受限制。
 
@@ -76,10 +76,10 @@ def _cap_of(url: str, guild_id: int) -> int:
     return value
 
 
-def check_daily_cap(guild_id: int | None, bot_id: int) -> str:
+def check_daily_cap(guild_id: int | None, bot_id: int, user_id: int | None = None) -> str:
     """算一次雪莉在這個伺服器今天的回話次數。
 
-    回傳 "ok"（照常回覆）、"notify"（超過上限，而且是今天第一次，要說一聲）
+    回傳 "ok"（照常回覆）、"notify"（超過上限，而且是這個人今天第一次碰到，要說一聲；沒給 user_id 就是整個伺服器第一次）
     或 "silent"（超過上限，不回）。沒設定上限的伺服器、私訊、Redis 出錯時一律回 "ok"。
     這個函式會連 Redis（最多等 1 秒），在 async 程式裡請用 asyncio.to_thread 呼叫。
     """
@@ -98,7 +98,8 @@ def check_daily_cap(guild_id: int | None, bot_id: int) -> str:
             _redis(url, ["EXPIRE", key, str(2 * 24 * 60 * 60)])
         if n <= cap:
             return "ok"
-        first = _redis(url, ["SET", f"wc:scap:{date}:{gid}:{bot_id}", "1", "NX", "EX", str(24 * 60 * 60)])[0] == "OK"
+        who = f":{user_id}" if user_id else ""
+        first = _redis(url, ["SET", f"wc:scap:{date}:{gid}:{bot_id}{who}", "1", "NX", "EX", str(24 * 60 * 60)])[0] == "OK"
         return "notify" if first else "silent"
     except Exception as e:  # 計數失敗時不擋雪莉
         print(f"⚠️ [daily_cap] 雪莉的聊天上限計數失敗：{e}")
