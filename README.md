@@ -224,7 +224,7 @@ pm2 startup        # 照它印出來的那行指令再執行一次
 
 - **個性**：編輯 `config/chat_sys_prompt.txt`，存檔後重新啟動。用一般文字描述你希望她怎麼說話就好。
 - **劇透模式**：人設裡以 `[劇透]` 開頭的行只在劇透模式出現、`[不劇透]` 開頭的只在一般模式出現。預設是一般模式；在 `.env` 的 `SPOILER_GUILDS` 填伺服器 ID（用逗號分隔，或填 `all`）就會開啟，只想開某些頻道就填 `SPOILER_CHANNELS`（頻道 ID；討論串跟著上層頻道，填分類 ID 的話底下的頻道都算）。如果你也架了[魔女機器人](https://github.com/shioneko404/witch-bots)，改填 `SPOILER_REDIS_URL`（跟魔女的 `WITCH_CHAT_REDIS_URL` 一樣），就能用典獄長的 `/劇透模式` 一起切換（整個伺服器或選頻道都可以）。
-- **每日聊天上限**：填了 `SPOILER_REDIS_URL` 之後，用典獄長的 `/聊天上限 動作:雪莉上限 句數:50` 設定某個伺服器雪莉每天最多回幾句（存在 `wc:sherry-caps`，跟魔女們的句數分開算），`動作:雪莉不限` 取消。超過上限時雪莉會說一聲，之後當天不再回。沒設定的伺服器照舊。
+- **每日聊天上限**：填了 `SPOILER_REDIS_URL` 之後，用典獄長的 `/聊天上限 動作:雪莉上限 句數:50` 設定某個伺服器雪莉每天最多回幾句（存在 `wc:sherry-caps`，跟魔女們的句數分開算），`動作:雪莉不限` 取消。超過上限後，每個人當天第一次找雪莉時，她會說一句今天休息了（台詞在 `dango/commands/chat_commands.py` 的 `SHARED_CAP_LINES`，隨機挑一句），之後同一個人當天就不再回。沒設定的伺服器照舊。
 - **模型**：`.env` 裡的 `FAST_MODEL`，格式是 `服務:模型名稱`。如果 Google 之後換了模型名稱、舊的不能用，到 [AI Studio](https://aistudio.google.com) 看現在有哪些 Flash 模型，把名稱換上去。
 - **換別家 AI**：Dango 也支援 OpenAI、Anthropic Claude、本機的 Ollama 等等，把 `FAST_MODEL` 和 `FAST_API_KEY` 換掉就行。詳見 [Dango 文件](https://zhiro-labs.github.io/dango/features/models/)。
 
